@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: bloodbank-system
+    runtime: python
+    plan: free
+    buildCommand: "echo no build needed"
+    startCommand: python3 app.py
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: BLOODBANK_HOST
+        value: 0.0.0.0
+      - key: BLOODBANK_HTTPS
+        value: "1"
+      - key: BLOODBANK_DEMO_DONORS
+        value: "200"
+      - key: BLOODBANK_PASSWORD
+        generateValue: true

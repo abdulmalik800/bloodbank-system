@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقرير مشروع بنك الدم والتبرع الطارئ</title>
+<style>
+body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;max-width:850px;margin:0 auto;padding:28px 16px;line-height:1.9;color:#17202e;background:#fff}
+h1{color:#8f0a20;border-bottom:3px solid #c8102e;padding-bottom:10px}
+h2{color:#8f0a20;margin-top:32px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid #cfd4de;padding:6px 10px;text-align:right;vertical-align:top}
+th{background:#fdeaed}
+code{direction:ltr;unicode-bidi:isolate;font-family:Menlo,Consolas,monospace;font-size:.9em;background:#f1f3f7;padding:0 5px;border-radius:4px}
+img{width:100%;border:1px solid #cfd4de;border-radius:8px}
+@media print{h2{break-after:avoid}tr,img{break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1>نظام بنك الدم والتبرع الطارئ</h1>
+
+<h2>1. فكرة المشروع</h2>
+<p>قاعدة بيانات مع موقع بسيط يدير المتبرعين وأكياس الدم وطلبات المستشفيات. عند نقص الدم يبحث النظام عن المتبرعين المؤهلين والمتوافقين في محافظة المستشفى ويسجل لهم نداء طارئا يظهر داخل حساباتهم.</p>
+
+<h2>2. المستخدمون</h2>
+<table>
+<tr><th>النوع</th><th>الصلاحيات</th></tr>
+<tr><td>المدير</td><td>إدارة الحسابات والمتبرعين والفحوصات والطلبات</td></tr>
+<tr><td>موظف مصرف الدم</td><td>المتبرعون، تسجيل التبرع، الفحص، صرف الأكياس، التبليغ الطارئ</td></tr>
+<tr><td>المستشفى</td><td>إرسال طلبات الدم ومتابعتها، ولا يرى بيانات المتبرع إلا بعد موافقته</td></tr>
+<tr><td>المتبرع</td><td>التسجيل، سجل تبرعاته، الرد على النداءات</td></tr>
+</table>
+
+<h2>3. دورة العمل</h2>
+<p>تسجيل متبرع ← تبرع ← ينشأ كيس دم تلقائيا (قيد الفحص) ← نتيجة الفحص (متوفر أو متلف) ← طلب من مستشفى ← صرف الأكياس المتوافقة (نفس المحافظة، ثم نفس الفصيلة، ثم الأقرب انتهاء) ← عند النقص تبليغ المتبرعين.</p>
+
+<h2>4. مخطط العلاقات ERD</h2>
+<p>PK مفتاح أساسي، و FK مفتاح أجنبي.</p>
+<img src="ERD.svg" alt="مخطط ERD لجداول قاعدة البيانات">
+
+<h2>5. الجداول</h2>
+<table>
+<tr><th>الجدول</th><th>الوظيفة</th></tr>
+<tr><td><code>cities</code></td><td>المحافظات</td></tr>
+<tr><td><code>blood_types</code></td><td>فصائل الدم الثمانية</td></tr>
+<tr><td><code>blood_compatibility</code></td><td>علاقة متعدد لمتعدد: أي فصيلة تعطي لأي فصيلة</td></tr>
+<tr><td><code>blood_banks</code></td><td>مصارف الدم</td></tr>
+<tr><td><code>hospitals</code></td><td>المستشفيات</td></tr>
+<tr><td><code>users</code></td><td>حسابات الدخول وأنواعها، وكلمات المرور مخزنة كبصمة مشفرة (hash)</td></tr>
+<tr><td><code>sessions</code></td><td>جلسات الدخول</td></tr>
+<tr><td><code>donors</code></td><td>بيانات المتبرعين</td></tr>
+<tr><td><code>donations</code></td><td>عمليات التبرع</td></tr>
+<tr><td><code>blood_units</code></td><td>أكياس الدم وحالتها وتاريخ انتهائها</td></tr>
+<tr><td><code>screening_tests</code></td><td>فحوصات HIV و HBV و HCV والزهري</td></tr>
+<tr><td><code>blood_requests</code></td><td>طلبات المستشفيات</td></tr>
+<tr><td><code>request_units</code></td><td>الأكياس المصروفة لكل طلب</td></tr>
+<tr><td><code>emergency_calls</code></td><td>النداءات الطارئة وردود المتبرعين</td></tr>
+</table>
+
+<h2>6. التطبيع (Normalization)</h2>
+<ul>
+<li><b>1NF:</b> كل حقل يحمل قيمة واحدة، ولا توجد مجموعات مكررة.</li>
+<li><b>2NF:</b> في الجداول ذات المفتاح المركب مثل <code>emergency_calls</code> تعتمد الحقول على المفتاح كاملا.</li>
+<li><b>3NF:</b> المحافظة والفصيلة والمؤسسات في جداول مستقلة، وحقول الجداول تعتمد على مفاتيحها، عدا الاستثناء التالي.</li>
+<li><b>استثناء مقصود:</b> يحتفظ <code>blood_units</code> بنسخة من الفصيلة والمصرف لتسريع بحث المخزون، وينسخها trigger تلقائيا من المتبرع والتبرع. كما تخزن حالة الطلب ويحدثها trigger.</li>
+</ul>
+
+<h2>7. القيود والقواعد</h2>
+<p>تستخدم القاعدة <code>PRIMARY KEY</code> و <code>FOREIGN KEY</code> و <code>UNIQUE</code> و <code>NOT NULL</code> و <code>CHECK</code>، إضافة إلى هذه الـ Triggers:</p>
+<table>
+<tr><th>الاسم</th><th>ماذا يفعل</th></tr>
+<tr><td><code>trg_donation_rules</code></td><td>يمنع التبرع قبل مرور 90 يوما، أو خارج العمر 18–65، أو بوزن أقل من 50 كغم، أو بتاريخ مستقبلي، أو من متبرع مستبعد</td></tr>
+<tr><td><code>trg_donation_creates_unit</code></td><td>ينشئ كيس الدم بصلاحية 42 يوما</td></tr>
+<tr><td><code>trg_screening_result</code></td><td>النتيجة السليمة تجعل الكيس متوفرا، والموجبة تتلف الأكياس غير المصروفة وتستبعد المتبرع</td></tr>
+<tr><td><code>trg_lock_blood_type</code></td><td>يمنع تغيير فصيلة متبرع له تبرعات</td></tr>
+<tr><td><code>trg_allocation_rules</code></td><td>يمنع صرف كيس غير متوفر أو منتهي أو غير متوافق، أو الصرف لطلب مغلق</td></tr>
+<tr><td><code>trg_allocation_apply</code></td><td>يحول الكيس إلى مصروف ويحدث حالة الطلب</td></tr>
+</table>
+<p><b>العروض (Views):</b> <code>v_inventory</code> للمخزون الصالح، و <code>v_eligible_donors</code> للمتبرعين المؤهلين، و <code>v_open_requests</code> للطلبات المفتوحة.</p>
+<p><b>المعاملات (Transactions):</b> صرف الأكياس ينفذ داخل معاملة واحدة، فإما ينجح كله أو لا ينفذ منه شيء، ولا يصرف الكيس مرتين لأن رقمه مفتاح أساسي في <code>request_units</code>.</p>
+
+<h2>8. الأداء وقابلية التوسع</h2>
+<p>تسلم القاعدة فارغة من المتبرعين، ويمكن ملؤها ببيانات وهمية بأمر واحد، وقد جربت بـ 100,000 متبرع. أضيفت فهارس على حقول البحث المتكررة، وصفحة "قاعدة البيانات" في الموقع تقارن زمن البحث مع الفهرس وبدونه.</p>
+<p>استخدمت SQLite لأنها لا تحتاج تنصيبا. عند التشغيل الفعلي مع عدد كبير من المستخدمين يكتبون في اللحظة نفسها يفضل الانتقال إلى PostgreSQL أو MySQL، ويحتاج ذلك إلى إعادة كتابة الـ triggers وبعض دوال التاريخ.</p>
+
+<h2>9. حدود المشروع</h2>
+<ul>
+<li>شروط التبرع (90 يوما، 18–65 سنة، 50 كغم، 42 يوما) افتراضات للمشروع ويجب مطابقتها مع تعليمات مصرف الدم.</li>
+<li>جدول التوافق خاص بكريات الدم الحمراء، ولا يشمل البلازما والصفائح.</li>
+<li>التبليغ يظهر داخل الموقع فقط، ولا يرسل رسائل SMS.</li>
+<li>الخادم بسيط ومناسب للعرض، ولا تدخل فيه بيانات صحية حقيقية قبل مراجعة أمنية.</li>
+</ul>
+</body>
+</html>
