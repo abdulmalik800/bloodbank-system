@@ -6,7 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("BLOODBANK_DB", "/tmp/bloodbank.db")
-os.environ.setdefault("BLOODBANK_PASSWORD", "change-me-" + os.urandom(6).hex())
+# كلمة سر تجريبية معلنة للعرض فقط (القاعدة مؤقتة وتُعاد بناءها).
+os.environ.setdefault("BLOODBANK_PASSWORD", "BloodBank-Demo-2026")
 os.environ["BLOODBANK_ALLOWED_HOSTS"] = "localhost"
 os.environ["BLOODBANK_HTTPS"] = "1"
 
